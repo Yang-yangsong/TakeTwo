@@ -7,7 +7,7 @@ watch(
   night,
   (on) => {
     root.classList.toggle("night", on);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", on ? "#151a20" : "#faf9f4");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", on ? "#141312" : "#efece6");
   },
   { immediate: true, flush: "sync" },
 );

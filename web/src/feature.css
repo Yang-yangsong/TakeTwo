@@ -44,101 +44,10 @@
   position: sticky;
   top: var(--top-height);
 }
-.roll {
-  margin-top: 12px;
-  display: flex;
-  gap: 9px;
-  background: #23231f;
-  padding: 17px 0;
+#reels {
+  container-type: inline-size;
   position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border-radius: 4px;
-}
-.roll::before,
-.roll::after {
-  content: "";
-  position: absolute;
-  left: 4px;
-  right: 4px;
-  top: 5px;
-  height: 7px;
-  background: repeating-linear-gradient(90deg, #e1ded1 0 6px, transparent 6px 18px);
-  opacity: 0.82;
-}
-.roll::after {
-  top: auto;
-  bottom: 5px;
-}
-.roll-track {
-  display: flex;
-  gap: 9px;
-  flex: none;
-  transform: translateX(-47px);
-}
-.roll-track button {
-  display: block;
-  position: relative;
-  overflow: hidden;
-  width: clamp(124px, 12.2vw, 190px);
-  height: clamp(90px, 8.75vw, 134px);
-  background: #e8e4d8;
-}
-.roll.reverse {
-  margin-top: 6px;
-  padding: 14px 0;
-  background: #302822;
-}
-.roll.reverse::before,
-.roll.reverse::after {
-  height: 6px;
-  background: repeating-linear-gradient(90deg, #e4d7bf 0 5px, transparent 5px 15px);
-}
-.roll.reverse::before {
-  top: 4px;
-}
-.roll.reverse::after {
-  bottom: 4px;
-}
-.reverse .roll-track {
-  gap: 8px;
-}
-.reverse .roll-track button {
-  width: clamp(106px, 10.4vw, 162px);
-  height: clamp(77px, 7.45vw, 114px);
-}
-.roll img {
-  height: 114%;
-  width: 100%;
-  object-fit: contain;
-  transform: translateY(-6%) scale(1.35) rotate(-9deg);
-  filter: saturate(0.8) drop-shadow(2px 7px 4px #32231343);
-  transition: transform 0.47s;
-}
-.roll img.real {
-  object-fit: cover;
-  transform: translateY(-6%);
-}
-.roll .alternate img {
-  transform: translateY(-6%) scale(1.14) rotate(7deg);
-}
-.roll button:hover img {
-  transform: translateY(-6%) scale(0.92);
-}
-.roll b {
-  position: absolute;
-  z-index: 1;
-  left: 5px;
-  top: 4px;
-  font: 600 10px monospace;
-  color: #20211b;
-}
-.roll button:hover b {
-  color: #913414;
-}
-.roll button:focus-visible {
-  outline-offset: -4px;
-  outline-color: white;
+  display: flow-root;
 }
 .frame {
   position: relative;
@@ -687,7 +596,6 @@
   }
 }
 @media (max-width: 720px) {
-
   .logo {
     font-size: 20px;
   }
@@ -702,47 +610,6 @@
   }
   .story.extended::after {
     height: clamp(145px, 32svh, 290px);
-  }
-  .roll {
-    margin-top: 8px;
-    padding: 12px 0;
-  }
-  .roll-track {
-    gap: 6px;
-  }
-  .roll-track button {
-    width: 112px;
-    height: 80px;
-  }
-  .roll.reverse {
-    margin-top: 4px;
-    padding: 10px 0;
-  }
-  .reverse .roll-track {
-    gap: 5px;
-  }
-  .reverse .roll-track button {
-    width: 96px;
-    height: 68px;
-  }
-  .roll.reverse::before,
-  .roll.reverse::after {
-    height: 4px;
-  }
-  .roll.reverse::before {
-    top: 3px;
-  }
-  .roll.reverse::after {
-    bottom: 3px;
-  }
-  .roll::before,
-  .roll::after {
-    height: 5px;
-    top: 4px;
-  }
-  .roll::after {
-    top: auto;
-    bottom: 4px;
   }
   .frame {
     align-items: start;

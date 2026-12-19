@@ -3,6 +3,7 @@ import App from "./App.vue";
 import LoadMark from "./LoadMark.vue";
 import "./style.css";
 import "./theme.css";
+import "./paper.css";
 const desk = defineAsyncComponent({
   loader: () => import("./AdminDesk.vue"),
   delay: 0,

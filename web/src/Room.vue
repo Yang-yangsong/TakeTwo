@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount, watch } from "vue";
-import { Sun, Moon, Disc3, ArrowUpRight, Plus, Rotate3d } from "lucide-vue-next";
+import { Disc3, ArrowUpRight, Plus, Rotate3d } from "lucide-vue-next";
 import { price, photo, type Item } from "./api";
 import { night, toggleNight } from "./theme";
-import PullCord from "./PullCord.vue";
+import CordSwitch from "./CordSwitch.vue";
 import { motion } from "./motion";
 const assetBase = import.meta.env.BASE_URL;
 const props = defineProps<{ items: Item[] }>();
@@ -29,6 +29,7 @@ let visible = false,
   disconnected = false,
   waiting = false,
   raf = 0,
+  light = Number(night.value),
   angle = 0.3,
   target = 0.3,
   pitch = 0,
@@ -40,19 +41,22 @@ let visible = false,
 function render(now: number) {
   raf = 0;
   if (!visible || !scene || document.hidden) return;
-  const dt = Math.min(100, now - last);
+  const dt = Math.max(0, Math.min(100, now - last));
   last = now;
   const k = motion.value ? 1 - Math.pow(0.87, dt / 16.66) : 1;
   angle += (target - angle) * k;
   tilt += (pitch - tilt) * k;
   if (running.value) spin -= dt * 0.0022;
-  const mapped = scene.paint(angle, tilt, night.value, spin, running.value);
-  if (
-    Math.abs(mapped[0][0] - points.value[0][0]) > 0.025 ||
-    Math.abs(mapped[0][1] - points.value[0][1]) > 0.025
-  )
+  const goal = Number(night.value);
+  const delta = goal - light;
+  light =
+    !motion.value || Math.abs(delta) < 0.003
+      ? goal
+      : light + delta * (1 - Math.exp(-dt / (goal ? 103 : 137)));
+  const mapped = scene.paint(angle, tilt, light, spin, running.value);
+  if (mapped.some(([x, y], i) => Math.abs(x - points.value[i][0]) + Math.abs(y - points.value[i][1]) > 0.025))
     points.value = mapped;
-  if (running.value || Math.abs(angle - target) + Math.abs(tilt - pitch) > 0.002) draw();
+  if (light !== goal || running.value || Math.abs(angle - target) + Math.abs(tilt - pitch) > 0.002) draw();
 }
 function draw() {
   if (!raf && visible && scene) raf = requestAnimationFrame(render);
@@ -66,7 +70,7 @@ function start(e: PointerEvent) {
 function move(e: PointerEvent) {
   if (!stage.value || !live.value) return;
   const b = stage.value.getBoundingClientRect();
-  if (anchor) target = Math.max(-0.63, Math.min(0.83, base + ((e.clientX - anchor) / b.width) * 1.58));
+  if (anchor) target = Math.max(-0.3, Math.min(0.68, base + ((e.clientX - anchor) / b.width) * 1.58));
   else if (motion.value && e.pointerType === "mouse")
     target = 0.24 + ((e.clientX - b.left) / b.width - 0.5) * 0.45;
   if (motion.value) pitch = ((e.clientY - b.top) / b.height - 0.5) * 1.7;
@@ -76,6 +80,13 @@ function end() {
   anchor = 0;
   pitch = 0;
   draw();
+}
+function steady() {
+  // Keep the bead under the pointer while the previous camera move settles.
+  if (!anchor) {
+    target = angle;
+    pitch = tilt;
+  }
 }
 function pick(i: number) {
   selected.value = i;
@@ -94,7 +105,8 @@ async function init() {
     const art = await mod.bookArt(false);
     if (disconnected || !canvas.value) return;
     scene = mod.createRoom(canvas.value, art);
-    scene.paint(angle, 0, night.value, 0, running.value);
+    light = Number(night.value);
+    points.value = scene.paint(angle, 0, light, 0, running.value);
     live.value = true;
     draw();
   } catch {
@@ -105,7 +117,12 @@ watch(motion, (on) => {
   running.value = on;
   draw();
 });
-watch([night, running], draw);
+watch(night, () => {
+  last = performance.now();
+  if (!visible || document.hidden) light = Number(night.value);
+  draw();
+});
+watch(running, draw);
 onMounted(() => {
   observer = new IntersectionObserver(
     ([e]) => {
@@ -131,14 +148,21 @@ onBeforeUnmount(() => {
 <template>
   <section class="room" id="room" :class="{ day: !night }">
     <div class="copy-room">
-      <small><b></b> 场景选物　 /　ROOM 04</small>
+      <small><b></b> 场景选物 <i></i> ROOM 04</small>
       <h2>{{ night ? "熄灯前的" : "早八前的" }}<br />一平方米<span>。</span></h2>
-      <p>{{ night ? "打开一盏暖灯，给今天留一面唱片。" : "拉开窗帘，收好书和随行杯。" }}</p>
+      <p>{{ night ? "窗外还有几盏灯，听完这面唱片再睡。" : "窗边的光刚刚好，给早八留一首歌。" }}</p>
       <div class="switches">
-        <button @click="toggleNight">
-          <component :is="night ? Sun : Moon" :size="16" />{{ night ? "切到白天" : "切到夜晚" }}
+        <button
+          class="rocker"
+          type="button"
+          role="switch"
+          :aria-checked="night"
+          aria-label="暗房灯光"
+          @click="toggleNight()"
+        >
+          <span class="rail"><i></i></span>{{ night ? "暗房" : "日光" }}
         </button>
-        <button v-if="live" @click="running = !running">
+        <button v-if="live && motion" @click="running = !running">
           <Disc3 :size="17" :class="{ spinning: running }" />{{ running ? "停转唱片" : "转动唱片" }}
         </button>
       </div>
@@ -184,10 +208,13 @@ onBeforeUnmount(() => {
           <Plus :size="16" />
         </button>
       </template>
-      <PullCord compact :style="{ left: points[4][0] + '%', top: points[4][1] + '%' }" />
-      <span class="hint"
-        ><Rotate3d v-if="live" :size="16" />{{ live ? "拖动转动视角 · " : "" }}点击 + 选物</span
-      >
+      <CordSwitch
+        :lit="night"
+        @pointerenter="steady"
+        @switch="toggleNight"
+        :style="{ left: points[4][0] + '%', top: points[4][1] + '%' }"
+      />
+      <span class="hint"><Rotate3d v-if="live" :size="16" />{{ live ? "拖动旋转 · " : "" }}点击 + 选物</span>
     </div>
   </section>
 </template>
@@ -440,3 +467,4 @@ p {
   }
 }
 </style>
+<style scoped src="./finish.css"></style>

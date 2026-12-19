@@ -1,0 +1,225 @@
+.room {
+  --card: #fbf9f2;
+  --label: #29231d;
+  margin: clamp(28px,4vw,60px) 0 22px;
+  background: #231e1a;
+  color: #eae5dc;
+  border-radius: 9px;
+  padding: clamp(28px, 3.8vw, 66px) 0 clamp(40px, 4.6vw, 78px) 5.3%;
+  grid-template-columns: 37% 63%;
+  transition:
+    background-color 0.45s,
+    color 0.35s;
+}
+.room:before,
+.room:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+.room:before {
+  background: radial-gradient(ellipse at 82% 45%, #a954202b, transparent 56%);
+  transition: opacity 0.55s;
+}
+.room:after {
+  opacity: 0.028;
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 170 170' width='170' height='170' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.83' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='1' d='M0 0h170v170H0z'/%3E%3C/svg%3E");
+}
+.room.day {
+  background-color: #e4dccb;
+  color: #1c1b1a;
+}
+.room.day:before {
+  opacity: 0;
+}
+.room-scene {
+  container-type: inline-size;
+}
+.surface:before {
+  content: "";
+  position: absolute;
+  inset: 76% 8% 0 10%;
+  background: radial-gradient(ellipse, #2d140832, transparent 68%);
+  filter: blur(10px);
+  pointer-events: none;
+}
+.copy-room > small {
+  font: 700 13px var(--mono);
+  letter-spacing: 0.09em;
+}
+.copy-room > small b {
+  background: var(--orange);
+  width: 9px;
+  height: 9px;
+}
+.copy-room > small i {
+  width: 26px;
+  height: 1px;
+  background: currentColor;
+}
+h2 {
+  font-weight: 900;
+  letter-spacing: -0.045em;
+}
+p {
+  line-height: 1.7;
+  opacity: 0.88;
+}
+.switches {
+  gap: 19px;
+  align-items: center;
+}
+.switches button {
+  display: flex;
+  align-items: center;
+  border: 0;
+  padding: 0;
+  font-size: 14px;
+  min-height: 42px;
+  gap: 7px;
+  border-radius: 4px;
+}
+.switches button:hover {
+  color: inherit;
+}
+.rail {
+  position: relative;
+  border-radius: 6px;
+  background: #302e2a;
+  box-shadow:
+    0 1px 0 #fff6,
+    inset 0 2px 3px #0008;
+  width: 56px;
+  height: 29px;
+  display: block;
+}
+.rail:after {
+  content: "";
+  position: absolute;
+  top: 10px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #766f64;
+  box-shadow: inset 0 1px 3px #161616aa;
+}
+.rail i {
+  position: absolute;
+  width: 29px;
+  height: 23px;
+  left: 3px;
+  top: 3px;
+  background: #f8f4e7;
+  border-radius: 4px;
+  box-shadow:
+    0 1px 1px #fff7 inset,
+    0 2px 4px #080402aa,
+    inset 0 -2px 0 #b5ab99;
+  transition: transform 0.25s cubic-bezier(0.22, 1.44, 0.43, 1);
+}
+.rail i:after {
+  content: "";
+  position: absolute;
+  inset: 6px 9px 7px;
+  background: repeating-linear-gradient(90deg, #b3a898 0 1px, #fffdf6 1px 2px, transparent 2px 4px);
+}
+.rocker[aria-checked="true"] .rail i {
+  transform: translateX(21px);
+}
+.rocker[aria-checked="true"] .rail:after {
+  left: 8px;
+  background: #ff8535;
+  box-shadow: 0 0 7px #fd7138;
+}
+.pick {
+  background: var(--card);
+  color: var(--label);
+  border-radius: 5px;
+  box-shadow: 0 2px 3px #3815000b;
+}
+.pick small {
+  letter-spacing: 0.08em;
+}
+.pick img {
+  object-fit: contain;
+}
+.pick svg {
+  flex: none;
+}
+.spot {
+  box-shadow:
+    0 0 0 4px #fafaeb45,
+    0 2px 6px #37251538;
+}
+.spot.on:after {
+  animation: none;
+}
+.hint {
+  right: 9%;
+  bottom: -13px;
+}
+@media (max-width: 980px) and (min-width: 721px) {
+  .room {
+    grid-template-columns: 41% 59%;
+    padding-left: 4%;
+  }
+  .switches {
+    gap: 13px;
+  }
+}
+@media (max-width: 720px) {
+  .room {
+    padding: 24px 0 22px;
+    grid-template-columns: 1fr;
+  }
+  .copy-room > small {
+    font-size: 12px;
+  }
+  .switches {
+    margin-top: 9px;
+    margin-bottom: 0;
+  }
+  .switches button {
+    font-size: 13px;
+  }
+  h2 {
+    font-size: clamp(29px, 8.5vw, 45px);
+    line-height: 1.18;
+    margin-top: 14px;
+    margin-bottom: 9px;
+  }
+  h2 br {
+    display: none;
+  }
+  .pick {
+    max-width: none;
+  }
+  .hint {
+    right: 7%;
+    bottom: -7px;
+  }
+  .room-scene {
+    margin-bottom: 22px;
+  }
+  .spot {
+    width: 23px;
+    height: 23px;
+  }
+}
+@media (max-width: 365px) {
+  p {
+    font-size: 12px;
+  }
+  .pick {
+    font-size: 12px;
+  }
+  .pick img {
+    width: 40px;
+  }
+  .pick strong {
+    font-size: 13px;
+  }
+}

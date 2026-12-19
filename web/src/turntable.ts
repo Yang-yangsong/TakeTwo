@@ -1,6 +1,7 @@
 // The fallback uses the same geometry as the live scene. Decode adjacent sheets
 // on demand, avoiding the full sequence in memory on smaller phones.
-export async function turntable(canvas: HTMLCanvasElement, kind: string) {
+import { cameraPose, type SyncCamera } from "./cameraPose";
+export async function turntable(canvas: HTMLCanvasElement, kind: string, syncCamera?: SyncCamera) {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw Error("Canvas unavailable");
   const size = 660;
@@ -53,8 +54,9 @@ export async function turntable(canvas: HTMLCanvasElement, kind: string) {
           size,
           size,
         );
-        rotation = yaw;
-        progress = open;
+        rotation = middle ? 0 : (angle * Math.PI * 2) / n;
+        progress = middle ? (index + 1) / (steps + 1) : Number(open >= 0.5);
+        if (kind === "camera") syncCamera?.(cameraPose(rotation, 0, progress));
         canvas.dataset.frame = signature;
         if (index % 6 === 5 || index % 6 === 0) {
           const count = (middle ? steps : n) / 6;

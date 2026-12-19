@@ -2,12 +2,15 @@
 import LoadMark from "./LoadMark.vue";
 import { night, toggleNight } from "./theme";
 import PullCord from "./PullCord.vue";
+import CameraHUD from "./CameraHUD.vue";
+import IrisShutter from "./IrisShutter.vue";
+import type { CameraPose } from "./cameraPose";
 import { exhibits } from "./exhibits";
 import Opening from "./Opening.vue";
 import BookReader from "./BookReader.vue";
 import { Clapperboard } from "lucide-vue-next";
 import Reel from "./Reel.vue";
-import { motion, toggleMotion } from "./motion";
+import { motion, toggleMotion, systemReduced } from "./motion";
 import { turntable } from "./turntable";
 import { nextTick, computed, ref, onMounted, onBeforeUnmount, watch } from "vue";
 import {
@@ -41,7 +44,8 @@ const travel = ref(0);
 const reading = ref(false);
 const at = ref(0);
 function showFromHash() {
-  const index = slides.value.findIndex((p) => p.image === location.hash.slice(1));
+  const key = location.hash.slice(1);
+  const index = slides.value.findIndex((p) => p.image === key);
   if (index < 0) return;
   at.value = index;
   scrollProgress = 0;
@@ -62,6 +66,25 @@ const live = ref(false),
   shot = ref(false),
   split = ref(false);
 const isCamera = computed(() => object.value === "camera");
+const hud = ref<InstanceType<typeof CameraHUD>>();
+const pressing = ref(false),
+  overShutter = ref(false),
+  keyboardFocus = ref(false);
+const focusing = computed(
+  () =>
+    isCamera.value &&
+    !shot.value &&
+    !openingVisible.value &&
+    (pressing.value || overShutter.value || keyboardFocus.value),
+);
+function syncCamera(pose: CameraPose) {
+  if (!isCamera.value) return;
+  hud.value?.sync(pose);
+  frameRef.value?.style.setProperty("--camera-roll", pose.roll + "rad");
+}
+function clearFocus() {
+  pressing.value = overShutter.value = keyboardFocus.value = false;
+}
 const isLamp = computed(() => object.value === "lamp");
 const issue = computed(() => exhibits[object.value as keyof typeof exhibits] || exhibits.camera);
 const opened = computed(() => (isLamp.value ? night.value : split.value));
@@ -79,6 +102,8 @@ let opening = 0,
   scrollProgress = 0,
   power = 0;
 let anchor: number | null = null,
+  activePointer = -1,
+  maxTravel = 0,
   angle = 0,
   base = 0,
   turn = 0,
@@ -95,6 +120,14 @@ const renderer = ref("loading");
 const openingVisible = ref(false);
 const shortIntro = ref(false);
 const introKey = "take-two-sequence-3";
+// Account for the camera's extra sticky scroll range when linking to the reels.
+function showFilm() {
+  const film = document.getElementById("reels");
+  if (location.hash !== "#reels" || !film || !story.value) return;
+  const top = story.value.getBoundingClientRect().bottom + window.scrollY - film.offsetHeight;
+  window.scrollTo({ top: top - (innerWidth <= 720 ? 121 : 174), behavior: "instant" });
+}
+watch(rolls, showFilm, { flush: "post" });
 function playIntro() {
   if (openingVisible.value) return;
   shortIntro.value = false;
@@ -102,6 +135,11 @@ function playIntro() {
   sessionStorage.setItem(introKey, "seen");
 }
 function changeScene() {
+  if (location.hash === "#reels") {
+    if (openingVisible.value) endIntro();
+    showFilm();
+    return;
+  }
   if (location.hash === "#take-two" && motion.value) {
     window.scrollTo({ top: 0, behavior: "instant" });
     if (!openingVisible.value) {
@@ -135,7 +173,7 @@ function clamp(n: number) {
 function update() {
   raf = 0;
   const now = performance.now();
-  if (!studio || !visible || document.hidden) return;
+  if (!studio || !visible || document.hidden || (isCamera.value && shot.value)) return;
   if (!motion.value) {
     velocity = tx = ty = 0;
     turn = angle;
@@ -144,14 +182,17 @@ function update() {
     studio.draw(turn, 0, progress);
     return;
   }
-  if (anchor === null && Math.abs(velocity) > 0.0004) {
-    angle += velocity;
-    velocity *= 0.895;
-  }
-  turn += (angle + tx - turn) * 0.155;
-  tilt += (ty - tilt) * 0.135;
   const dt = Math.min(object.value === "books" ? 110 : 50, now - lastFrame || 16);
   lastFrame = now;
+  const step = isCamera.value ? Math.max(0.01, dt / 16.667) : 1;
+  if (anchor === null && Math.abs(velocity) > 0.0004) {
+    const damping = Math.pow(0.895, step);
+    angle += (velocity * (1 - damping)) / (1 - 0.895);
+    velocity *= damping;
+  }
+  const easing = isCamera.value && anchor !== null ? 0.44 : 0.155;
+  turn += (angle + tx - turn) * (1 - Math.pow(1 - easing, step));
+  tilt += (ty - tilt) * (1 - Math.pow(0.865, step));
   if (object.value === "books") {
     const direction = progress - opening;
     const duration = direction > 0 ? 2200 : 1200;
@@ -177,13 +218,20 @@ function draw() {
   if (!raf && visible) raf = requestAnimationFrame(update);
 }
 function hover(e: PointerEvent) {
+  if (isCamera.value && (shot.value || focusing.value)) return;
+  if (activePointer !== -1 && e.pointerId !== activePointer) return;
   if (isLamp.value && anchor === null) return;
   if (!frameRef.value || !live.value) return;
   if (!motion.value && anchor === null) return;
   const rect = frameRef.value.getBoundingClientRect();
   if (anchor !== null) {
     const next = base + (e.clientX - anchor) * 0.012;
-    velocity = Math.max(-0.06, Math.min(0.06, (next - angle) * 0.45));
+    maxTravel = Math.max(maxTravel, Math.hypot(e.clientX - anchor, e.clientY - downY));
+    const speed = ((next - angle) * 16.67) / Math.max(8, performance.now() - lastMove);
+    velocity = Math.max(
+      -0.06,
+      Math.min(0.06, isCamera.value ? velocity * 0.35 + speed * 0.45 : (next - angle) * 0.45),
+    );
     lastMove = performance.now();
     angle = next;
     tx = 0;
@@ -194,7 +242,14 @@ function hover(e: PointerEvent) {
   draw();
 }
 function start(e: PointerEvent) {
-  if (!studio) return;
+  if (!studio || !e.isPrimary || e.button !== 0 || activePointer !== -1) return;
+  maxTravel = 0;
+  activePointer = e.pointerId;
+  lastMove = performance.now();
+  if (isCamera.value) {
+    angle = turn;
+    tx = 0;
+  }
   welcome = 0;
   downY = e.clientY;
   downAt = performance.now();
@@ -204,8 +259,10 @@ function start(e: PointerEvent) {
   (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
 }
 function release(e: PointerEvent) {
+  if (activePointer !== e.pointerId) return;
   if (
     anchor !== null &&
+    maxTravel < 6 &&
     Math.abs(e.clientX - anchor) < 6 &&
     Math.abs(e.clientY - downY) < 6 &&
     performance.now() - downAt < 550 &&
@@ -215,7 +272,7 @@ function release(e: PointerEvent) {
     const b = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const dx = e.clientX - b.left - b.width / 2,
       dy = e.clientY - b.top - b.height / 2;
-    const r = ((1 - progress) * 5 * Math.PI) / 180;
+    const r = ((1 - opening) * 5 * Math.PI) / 180;
     const size = canvas.value.clientWidth;
     const hit = studio.target(
       0.5 + (dx * Math.cos(r) - dy * Math.sin(r)) / size,
@@ -226,7 +283,11 @@ function release(e: PointerEvent) {
   }
   end();
 }
-function end() {
+function end(e?: PointerEvent) {
+  if (e && activePointer !== -1 && e.pointerId !== activePointer) return;
+  if (e?.type === "pointerleave" && activePointer !== -1) return;
+  if (e?.type === "pointercancel") velocity = 0;
+  activePointer = -1;
   if (performance.now() - lastMove > 85) velocity = 0;
   anchor = null;
   tx = ty = 0;
@@ -241,10 +302,13 @@ function apply(t: number) {
   draw();
 }
 function scroll() {
+  if (isCamera.value && shot.value) return;
   if (!motion.value || !story.value || !frameRef.value || !live.value || isLamp.value) return;
   const r = story.value.getBoundingClientRect();
   const range = r.height - (frameRef.value.parentElement?.offsetHeight || 0);
-  const ratio = clamp((frameRef.value.parentElement!.getBoundingClientRect().top - r.top) / Math.max(1, range));
+  const ratio = clamp(
+    (frameRef.value.parentElement!.getBoundingClientRect().top - r.top) / Math.max(1, range),
+  );
   if (Math.abs(scrollProgress - ratio) < 0.002) return;
   scrollProgress = ratio;
 
@@ -273,11 +337,18 @@ function reset() {
 }
 function shoot() {
   if (shot.value) return;
+  clearFocus();
   if (!motion.value) {
     emit("browse");
     return;
   }
   shot.value = true;
+  if (isCamera.value) {
+    velocity = welcome = 0;
+    cancelAnimationFrame(raf);
+    raf = 0;
+    return;
+  }
   draw();
   timer = window.setTimeout(() => {
     document.getElementById("market")?.scrollIntoView({ behavior: "instant" });
@@ -289,6 +360,17 @@ function shoot() {
     }, 380);
   }, 380);
 }
+function finishExposure() {
+  shot.value = false;
+  power = 0;
+  draw();
+}
+watch(motion, (enabled) => {
+  if (!enabled && shot.value && isCamera.value) {
+    finishExposure();
+    emit("browse");
+  }
+});
 async function load(forceFrames = false) {
   const ticket = ++serial;
   live.value = false;
@@ -315,6 +397,7 @@ async function load(forceFrames = false) {
       object.value,
       Math.min(1360, Math.floor(Math.max(680, innerWidth * devicePixelRatio))),
       art,
+      syncCamera,
     );
     next.draw();
   } catch {
@@ -324,7 +407,7 @@ async function load(forceFrames = false) {
     await nextTick();
     if (disposed || ticket !== serial || !canvas.value) return;
     try {
-      next = await turntable(canvas.value, object.value);
+      next = await turntable(canvas.value, object.value, syncCamera);
     } catch {
       if (ticket === serial) renderer.value = "failed";
       return;
@@ -348,9 +431,26 @@ async function load(forceFrames = false) {
 function step(by: number) {
   at.value = (at.value + by + slides.value.length) % slides.value.length;
 }
-watch(object, () => load(), { flush: "post" });
+watch(
+  object,
+  () => {
+    clearFocus();
+    if (shot.value) finishExposure();
+    activePointer = -1;
+    anchor = null;
+    load();
+  },
+  { flush: "post" },
+);
 watch(motion, async (on) => {
+  // Removing the sticky camera's scroll range must not move a strip out from under a reader.
+  const film = story.value?.querySelector("#reels");
+  const before = film?.getBoundingClientRect();
   await nextTick();
+  if (film && before && before.top < innerHeight && before.bottom > 0 && window.scrollY > 0) {
+    const shift = film.getBoundingClientRect().top - before.top;
+    if (Math.abs(shift) > 1) window.scrollBy({ top: shift, behavior: "instant" });
+  }
   if (on) {
     scroll();
     demonstrate();
@@ -405,7 +505,7 @@ onBeforeUnmount(() => {
       <section
         ref="frameRef"
         class="frame"
-        :class="[object, { split: opened, shot }]"
+        :class="[object, { split: opened, shot, focusing }]"
         @pointermove="hover"
         @pointerleave="end"
         :aria-label="issue[0]"
@@ -430,7 +530,19 @@ onBeforeUnmount(() => {
             <button v-if="object === 'books'" class="trigger" @click="reading = true">
               <BookOpen :size="21" />{{ opened ? "放大看目录" : "查看高清封面" }}
             </button>
-            <button v-else class="trigger" @click="shoot">
+            <button
+              v-else
+              class="trigger"
+              @click="shoot"
+              @pointerenter="overShutter = $event.pointerType === 'mouse'"
+              @pointerleave="overShutter = pressing = false"
+              @pointerdown="pressing = true"
+              @pointerup="pressing = false"
+              @pointercancel="clearFocus"
+              @lostpointercapture="pressing = false"
+              @focus="keyboardFocus = ($event.target as HTMLElement).matches(':focus-visible')"
+              @blur="keyboardFocus = false"
+            >
               <Aperture :size="22" />按下快门<span />进入市集
             </button>
             <button v-if="live || isLamp" class="dissect" :aria-pressed="opened" @click="flip">
@@ -440,7 +552,8 @@ onBeforeUnmount(() => {
         </div>
         <div class="studio">
           <div class="sun"></div>
-          <div class="dial"><i v-for="i in 72" :key="i" :style="{ '--n': i }" /></div>
+          <CameraHUD v-if="isCamera" ref="hud" :locked="focusing" :live="live" />
+          <div v-else class="dial"><i v-for="i in 72" :key="i" :style="{ '--n': i }" /></div>
           <div
             class="instrument"
             :title="live ? (opened ? issue[9] : issue[8]) + ' · 横向拖动旋转' : undefined"
@@ -484,14 +597,19 @@ onBeforeUnmount(() => {
             <button @click="rotate(1.4)" aria-label="旋转模型"><Rotate3d :size="17" />拖动旋转</button>
             <button @click="reset" aria-label="复位"><RotateCcw :size="15" /></button>
           </div>
-          <div class="part" v-if="opened && active">
+          <div class="part" v-if="opened && active && !isCamera">
             <span />{{ String((at % slides.length) + 1).padStart(2, "0") }} / {{ issue[10] }}
           </div>
         </div>
         <button class="watch-intro" @click="playIntro"><Clapperboard :size="15" /> 重播片头</button>
-        <button class="edition motion-toggle" :aria-pressed="motion" @click="toggleMotion">
+        <button
+          class="edition motion-toggle"
+          :disabled="systemReduced"
+          :aria-pressed="motion"
+          @click="toggleMotion"
+        >
           <component :is="motion ? Pause : Play" :size="13" fill="currentColor" />
-          {{ motion ? "减弱动效" : "开启动效" }}
+          {{ systemReduced ? "系统已减弱" : motion ? "减弱动效" : "开启动效" }}
         </button>
         <button v-if="renderer === 'failed'" class="model-tools" @click="load(true)">重新加载模型</button>
         <div class="framefoot">
@@ -509,19 +627,22 @@ onBeforeUnmount(() => {
           </div>
         </div>
       </section>
-      <Reel
-        v-for="(row, i) in rolls"
-        :key="i"
-        :items="row"
-        :reverse="i === 1"
-        :offset="travel"
-        @detail="(p) => emit('detail', p)"
-      />
+      <section id="reels" aria-label="双卷灯箱" v-if="rolls.length">
+        <Reel
+          v-for="(row, i) in rolls"
+          :key="i"
+          :items="row"
+          :reverse="i === 1"
+          :offset="travel"
+          @detail="(p) => emit('detail', p)"
+        />
+      </section>
     </div>
   </div>
   <BookReader v-if="reading" :inside="opened" @close="reading = false" />
   <Teleport to="body"
-    ><Transition name="iris"
+    ><IrisShutter v-if="isCamera && shot" @closed="emit('browse')" @done="finishExposure" />
+    <Transition v-if="!isCamera" name="iris"
       ><div v-if="shot" class="shutter">
         <span><ScanLine /> TAKE TWO</span>
       </div></Transition
@@ -529,3 +650,4 @@ onBeforeUnmount(() => {
   >
 </template>
 <style src="./feature.css"></style>
+<style src="./camera.css"></style>

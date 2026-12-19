@@ -1,4 +1,5 @@
 import { folio } from "./folio.js";
+import { cameraPose, pitchZ, viewWidth } from "./cameraPose";
 import * as T from "three";
 import { collection } from "./collection.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -250,14 +251,14 @@ export function model(kind, art = undefined) {
       glassParts.push({ g, rim, z, layer });
     }
     group.userData.focus = (v) => {
-      for (const { part, z, layer } of optics) part.position.z = z + v * layer * 0.675;
+      for (const { part, z, layer } of optics) part.position.z = z + v * layer * pitchZ;
       for (const { m, a } of blades) {
         m.position.z = 0.84 + v * 0.68;
         m.rotation.z = a + 0.38 + 0.56 * v;
         m.visible = v > 0.02;
       }
       for (const { g, rim, z, layer } of glassParts) {
-        g.position.z = rim.position.z = z + v * layer * 0.675;
+        g.position.z = rim.position.z = z + v * layer * pitchZ;
         g.visible = rim.visible = v > 0.02;
       }
     };
@@ -634,11 +635,11 @@ export function model(kind, art = undefined) {
   return group;
 }
 
-export function studio(canvas, kind, size, art = undefined) {
+export function studio(canvas, kind, size, art = undefined, syncCamera = (_pose) => {}) {
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(size, size, false);
   const scene = new T.Scene(),
-    camera = new T.OrthographicCamera(-2.55, 2.55, 2.55, -2.55, 0.1, 30);
+    camera = new T.OrthographicCamera(-viewWidth / 2, viewWidth / 2, viewWidth / 2, -viewWidth / 2, 0.1, 30);
   camera.position.z = 10;
   const pm = new T.PMREMGenerator(renderer),
     room = new RoomEnvironment();
@@ -656,13 +657,18 @@ export function studio(canvas, kind, size, art = undefined) {
   scene.add(object);
   const rot = object.rotation.clone();
   function draw(x = 0, y = 0, open = 0, snap = 0) {
-    const t = kind === "camera" ? open : 0;
     object.userData.focus?.(open);
-    object.rotation.set(rot.x + y - 0.105 * t, rot.y + x - 0.77 * t, rot.z * (1 - t) - 0.09 * t);
-    object.scale.setScalar(1 - 0.325 * t + 0.075 * snap);
-    // 重心跟随光轴，拆解后从任意方向观察都能让镜组留在画面内。
-    const center = new T.Vector3(0, 0, 1.94 * t).applyEuler(object.rotation);
-    object.position.set(-center.x * object.scale.x, -center.y * object.scale.y * 0.55, 0);
+    if (kind === "camera") {
+      const pose = cameraPose(x, y, open, snap);
+      object.rotation.set(pose.a, pose.b, pose.c);
+      object.scale.setScalar(pose.scale);
+      object.position.set(pose.x0, pose.y0, 0);
+      syncCamera(pose);
+    } else {
+      object.rotation.set(rot.x + y, rot.y + x, rot.z);
+      object.scale.setScalar(1 + 0.075 * snap);
+      object.position.set(0, 0, 0);
+    }
     if (kind === "books") {
       const tilt = Math.max(0, 1 - open / 0.245);
       object.rotation.set(rot.x * tilt + y, rot.y * tilt + x, rot.z * tilt);

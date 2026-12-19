@@ -1,0 +1,288 @@
+/* Paper stock, safety light and the frosted header share the same palette. */
+:root {
+  --paper: #efece6;
+  --ink: #1c1b1a;
+  --orange: #e85a2a;
+  --line: #d5cfc4;
+  --panel: #faf8f3;
+  --field: #e5e1d9;
+  --muted: #605950;
+  --accent: #b43810;
+  --glass: rgba(252, 249, 243, 0.82);
+  --glass-line: rgba(61, 45, 27, 0.12);
+  --glass-shadow: rgba(40, 26, 8, 0.055);
+  --button-paper: #faf8f2;
+  --typewriter: "SFMono-Regular", Consolas, "Liberation Mono", "Microsoft YaHei", monospace;
+  --mono: var(--typewriter);
+}
+html.night {
+  --paper: #141312;
+  --ink: #eae5dc;
+  --orange: #ff8b4a;
+  --line: #51463c;
+  --muted: #c9bfb2;
+  --panel: #24201d;
+  --field: #322b26;
+  --accent: #ffae71;
+  --glass: rgba(31, 27, 24, 0.84);
+  --glass-line: #fbd6af26;
+  --glass-shadow: #100d0a33;
+  --button-paper: #2c2621;
+  background: var(--paper);
+}
+body {
+  background: var(--paper);
+  color: var(--ink);
+}
+/* One non-interactive texture. The hero used to multiply its own grain. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  user-select: none;
+  background: url("/paper.svg") repeat;
+  opacity: 0.026;
+}
+.story .frame::after,
+.room.room::after {
+  content: none;
+}
+.story .frame,
+.night .story .frame {
+  background-color: var(--paper);
+  border-radius: 0;
+}
+.story .frame.camera {
+  background: var(--paper);
+  --sun: #e85a2a;
+}
+.night .story .frame.camera {
+  --sun: #c65024;
+  background: radial-gradient(ellipse 36% 52% at 70% 47%, #a44e202e, transparent 98%), var(--paper);
+}
+.night .story .frame.lamp {
+  background: radial-gradient(ellipse 38% 47% at 70% 45%, #ad572e60, transparent 95%), var(--paper);
+}
+.night .story .frame .sun {
+  box-shadow:
+    0 0 64px #e46d2524,
+    inset 0 0 48px #ffad5626;
+}
+.night .story .frame.lamp .sun {
+  box-shadow:
+    0 0 80px #f8913566,
+    inset 0 0 70px #ffe4a055;
+}
+.story .frame .titles h1 {
+  color: var(--ink);
+}
+.story .frame .intro p,
+.story .frame .ticket small,
+.night .story .frame .ticket small {
+  color: var(--muted);
+}
+.frame .model-tools,
+.frame .watch-intro,
+.frame .pager,
+.frame .ticket small,
+.frame .kicker,
+.sectionTitle h2 span {
+  font-family: var(--typewriter);
+}
+.top,
+.night .top {
+  background-color: transparent;
+  box-shadow: none;
+  transition:
+    background-color 0.24s ease,
+    box-shadow 0.24s ease,
+    backdrop-filter 0.24s ease;
+}
+.top.raised,
+.night .top.raised {
+  background-color: var(--glass);
+  -webkit-backdrop-filter: saturate(1.12) blur(18px);
+  backdrop-filter: saturate(1.12) blur(18px);
+  box-shadow:
+    0 1px 0 var(--glass-line),
+    0 7px 22px var(--glass-shadow);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .top.raised,
+  .night .top.raised {
+    background: var(--paper);
+  }
+}
+.top .bar .search {
+  color: var(--muted);
+  background-color: var(--field);
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+.top .search input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.top .search:focus-within {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.top .bar .publish {
+  color: var(--ink);
+  background: var(--button-paper);
+  min-height: 42px;
+  padding: 0 16px;
+  font-size: 14px;
+  border: 1px solid color-mix(in srgb, var(--ink) 70%, transparent);
+  border-radius: 7px;
+  gap: 8px;
+}
+.top .bar .publish svg {
+  border-radius: 50%;
+  background: var(--orange);
+  color: white;
+  padding: 2px;
+  width: 17px;
+  height: 17px;
+}
+.night .bar .publish svg {
+  color: #21150a;
+}
+@media (hover: hover) {
+  .top .bar .publish:hover {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+  }
+  .top .desk button:hover,
+  .top .me:hover {
+    color: var(--accent);
+  }
+  .top .theme-key:hover {
+    background: var(--field);
+  }
+}
+.night .top .theme-key {
+  color: var(--accent);
+}
+.night .bottom,
+.night .framefoot,
+.night .view-corners i,
+.night .pager button,
+.night .edition.motion-toggle {
+  border-color: var(--line);
+}
+.night .story .edition.motion-toggle:not(:hover),
+.night .spread .close {
+  background: var(--panel);
+  color: var(--ink);
+}
+.night .frame .start-actions .trigger,
+.night .chosen,
+.night .dark,
+.night .edition.motion-toggle:hover {
+  color: #241b14;
+}
+.night .frame .start-actions .trigger:hover {
+  background: #ffd1a0;
+}
+.night .story .roll {
+  background: #302b26;
+}
+.night .story .roll.reverse {
+  background: #3b2b22;
+}
+.night #sort-menu button[aria-checked="false"]:hover,
+.night .thread:hover,
+.night .pass .dismiss:hover,
+.night .spread .close:hover {
+  background: var(--field);
+}
+.night .forum-art {
+  background-color: #36261f;
+}
+.night .playback {
+  box-shadow: 6px 8px #190f0b;
+}
+.night .thread-toolbar button[aria-pressed="true"] {
+  color: #211e1a;
+}
+.night .room .pick small {
+  color: #544a41;
+}
+.night .room .switches button:hover {
+  color: var(--accent);
+}
+.night :is(.print, .social, .social-body, .control) {
+  --field: #302a25;
+  --accent: #ffae71;
+}
+.night .order-by .sort-toggle {
+  border-color: #8c7967;
+}
+.night .story .model-tools,
+.night .story .part {
+  color: #f6e9d6;
+}
+.night .bottom {
+  background: var(--glass);
+  backdrop-filter: blur(18px);
+}
+.night .paper .live {
+  color: #ffc788;
+}
+.night .frame .motion-toggle:disabled {
+  opacity: 1;
+}
+.night .view-corners i {
+  border-color: #caba9f99;
+}
+.room .switches .rocker:active {
+  transform: none;
+}
+.room .cue {
+  line-height: 1.4;
+}
+.room .pick {
+  min-height: 0;
+}
+@media (max-width: 1120px) {
+  .top .bar .publish {
+    padding: 0 11px;
+    gap: 5px;
+  }
+}
+@media (max-width: 720px) {
+  .story .frame .intro p {
+    text-wrap: balance;
+  }
+  .night .story .frame:is(.lamp, .camera) {
+    background: radial-gradient(ellipse 59% 32% at 50% 56%, #b354202b, transparent), var(--paper);
+  }
+  .top .bar .search {
+    height: 36px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .top,
+  .top *,
+  .bottom,
+  .bottom *,
+  .room,
+  .room *,
+  .story .frame {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+.quiet .top,
+.quiet .top *,
+.quiet .bottom,
+.quiet .bottom *,
+.quiet .room,
+.quiet .room *,
+.quiet .story .frame {
+  transition: none !important;
+  animation: none !important;
+}

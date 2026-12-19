@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import LoadMark from "./LoadMark.vue";
+import BrandHome from "./BrandHome.vue";
 import { ref, computed, watch, onMounted, nextTick } from "vue";
 import {
   Sun,
@@ -29,6 +30,8 @@ import {
   RefreshCw,
 } from "lucide-vue-next";
 import { night, toggleNight } from "./theme";
+import { useHeaderGlass } from "./useHeaderGlass";
+const raised = useHeaderGlass();
 import { motion, jump } from "./motion";
 import MailPass from "./MailPass.vue";
 import Spotlight from "./Spotlight.vue";
@@ -366,9 +369,9 @@ onMounted(async () => {
 });
 </script>
 <template>
-  <header class="top">
+  <header class="top" :class="{ raised }">
     <div class="wrap bar">
-      <button class="logo" @click="home"><img src="/take-two.svg" alt="" />转场 <b>TAKE TWO</b></button>
+      <BrandHome @click="home" />
       <nav class="desk">
         <button class="active" @click="browse">逛市集</button
         ><button class="to-room" @click="jump('room')">场景选物</button
@@ -386,7 +389,7 @@ onMounted(async () => {
           <X :size="17" />
         </button>
       </form>
-      <button class="hot publish" @click="sell()"><Plus :size="19" />发布闲置</button>
+      <button class="hot publish" @click="sell()"><Plus :size="15" :stroke-width="2.4" />发布闲置</button>
       <button
         class="theme-key"
         :aria-label="night ? '切换日间模式' : '切换夜间模式'"

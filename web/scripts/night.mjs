@@ -83,7 +83,7 @@ for (const width of [1440, 390, 320, 768, 1153]) {
     assert.equal(await p.evaluate(() => document.body.scrollWidth), width);
     await p.reload();
     await at("html.night").waitFor();
-    await at(".room .pull-cord").click();
+    await at(".room .cord-switch").click();
     await at("html:not(.night)").waitFor();
     assert.deepEqual(errors, []);
     console.log(width, "lamp, night, persistence, room, 12/12/2/12, details, login passed");

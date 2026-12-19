@@ -78,7 +78,9 @@ const burst = computed(() => clamp((props.time - 1.13) / 0.44));
 </script>
 <template>
   <svg class="type" :viewBox="`0 0 ${layout.width} ${layout.height}`" fill="currentColor">
-    <path v-for="([x, path], i) in letters" :key="i" :d="path" fill-rule="evenodd" v-bind="glyph(i, x)" />
+    <g v-for="([x, path], i) in letters" :key="i" class="letter-key">
+      <path :d="path" fill-rule="evenodd" v-bind="glyph(i, x)" />
+    </g>
     <g
       v-if="time < 1.04"
       fill="none"
@@ -95,7 +97,7 @@ const burst = computed(() => clamp((props.time - 1.13) / 0.44));
         :opacity="0.18 + i * 0.21"
       />
     </g>
-    <g :transform="wheel.transform">
+    <g class="film-wheel" :transform="wheel.transform">
       <circle
         class="lens-center"
         r="84"
@@ -104,13 +106,13 @@ const burst = computed(() => clamp((props.time - 1.13) / 0.44));
         stroke-width="4"
         paint-order="stroke"
       />
-      <g :transform="`rotate(${wheel.rotation})`">
+      <g class="engraving" :transform="`rotate(${wheel.rotation})`">
         <circle r="73" fill="none" stroke="var(--stock)" stroke-width="5" stroke-dasharray="2.5 6.67" />
         <path fill="var(--stock)" d="M-6 -84H6L0 -66Z" />
         <circle r="5.5" cx="45" cy="37" fill="var(--stock)" />
       </g>
       <circle r="44" fill="var(--stock)" />
-      <g :transform="`translate(${9 * (1 - focus)} -1) scale(${iris})`">
+      <g class="pupil" :transform="`translate(${9 * (1 - focus)} -1) scale(${iris})`">
         <circle r="30" fill="currentColor" />
         <path fill="var(--stock)" d="M-10 -23Q-9 -12 2 -11Q-9 -10 -10 1Q-11 -10 -22 -11Q-11 -12 -10 -23Z" />
         <circle cx="10" cy="8" r="3" fill="var(--stock)" />

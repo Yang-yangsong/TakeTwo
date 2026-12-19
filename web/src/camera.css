@@ -1,0 +1,132 @@
+.story .camera .view-corners {
+  transition: inset 0.2s cubic-bezier(0.22, 0.78, 0.25, 1);
+}
+.story .camera .view-corners i {
+  transition: border-color 0.16s;
+}
+.story .camera.focusing .view-corners {
+  inset: 34px;
+}
+.story .camera.focusing .view-corners i {
+  border-color: var(--orange);
+}
+.story .camera .start-actions .trigger {
+  transition:
+    background-color 0.18s,
+    box-shadow 0.18s,
+    transform 0.14s;
+}
+.story .camera.focusing .trigger {
+  box-shadow:
+    0 0 0 2px var(--paper),
+    0 0 0 3px var(--orange);
+}
+.story .camera.focusing .trigger svg {
+  color: var(--orange);
+}
+.story .camera.focusing .trigger:focus-visible {
+  outline: none;
+}
+.story .camera .trigger:focus-visible {
+  outline-color: var(--orange);
+}
+.night .story .camera.focusing .trigger svg {
+  color: #ac340a;
+}
+.story .camera .trigger:active {
+  transform: translateY(2px) scale(0.987);
+}
+.story .camera .instrument {
+  transform: rotate(var(--camera-roll, -5deg));
+}
+.story .camera .sun {
+  transition:
+    opacity 0.3s,
+    background 0.3s,
+    transform 0.32s;
+}
+.story .camera.split .sun {
+  opacity: 0.065;
+  transform: scale(0.82);
+}
+.story .camera .studio:before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 7% 1%;
+  background-image:
+    linear-gradient(to right, currentColor 1px, transparent 1px),
+    linear-gradient(to bottom, currentColor 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: center;
+  opacity: 0;
+  transition: opacity 0.28s;
+  mask-image: radial-gradient(ellipse at center, #000 28%, transparent 72%);
+}
+.story .camera.split .studio:before {
+  opacity: 0.115;
+}
+.story .camera .model-tools {
+  z-index: 3;
+}
+.story .camera.split .instrument canvas {
+  filter: drop-shadow(4px 12px 9px #30170729);
+}
+.story .camera.split .instrument:after {
+  opacity: 0.45;
+}
+.story .camera .instrument:focus-visible {
+  outline: none;
+}
+.story .camera:has(.instrument:focus-visible) .view-corners i {
+  border-color: var(--orange);
+  width: 23px;
+  height: 23px;
+}
+.story .camera:has(.instrument:focus-visible) .meter {
+  outline: 2px solid var(--orange);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+@media (min-width: 721px) and (max-width: 1180px) {
+  .story .camera.focusing .view-corners {
+    inset: 26px;
+  }
+  .story .camera .edition.motion-toggle {
+    right: 5.5%;
+  }
+  .story .camera .watch-intro {
+    right: calc(5.5% + 114px);
+    background: var(--paper);
+    box-shadow: 0 0 8px var(--paper);
+  }
+}
+@media (max-width: 720px) {
+  .story .camera.focusing .view-corners {
+    inset: 17px;
+  }
+  .story .camera .studio {
+    inset: 27% 0 21%;
+  }
+  .story .camera .instrument {
+    width: min(105%, 465px);
+  }
+  .story .camera .dial {
+    height: min(82%, 79vw);
+  }
+  .story .camera .sun {
+    height: min(73%, 71vw);
+  }
+}
+@media (max-width: 360px) {
+  .story .camera .instrument {
+    width: 103%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .story .camera *,
+  .story .camera *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}

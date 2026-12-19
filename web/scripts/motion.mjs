@@ -22,7 +22,9 @@ for (const noGL of [true, false]) {
     await p.locator(".instrument").press("ArrowRight");
     await p.waitForTimeout(400);
     assert.notEqual(start === (await pixels()), true);
-    await p.getByText("开启动效").click();
+    await p.getByText("系统已减弱").waitFor();
+    await p.emulateMedia({ reducedMotion: "no-preference" });
+    await p.getByText("减弱动效").waitFor();
     await p.mouse.move(0, 0);
     const offset = () =>
       p
@@ -36,6 +38,8 @@ for (const noGL of [true, false]) {
     assert(moved[1] - left[1] < left[0] - moved[0]);
     assert.equal(await p.locator(".roll .transport").count(), 0);
     await p.locator(".roll").first().hover();
+    await p.locator(".roll .pen-stroke").first().waitFor({state:"attached"});
+    await p.waitForTimeout(750);
     const held = await offset();
     await p.waitForTimeout(350);
     const peek = await offset();

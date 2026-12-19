@@ -2,6 +2,7 @@ import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { model } from "./studio.js";
+import { roomLight } from "./roomLight.js";
 
 // Table coordinates are in local units. Each item keeps its true 3D geometry.
 export { bookArt } from "./folio.js";
@@ -186,10 +187,6 @@ export function createRoom(canvas, art) {
   lamp.scale.setScalar(0.87);
   lamp.position.set(2.7, 1.25, -0.78);
   lamp.rotation.set(0, 0, 0);
-  const shades = lamp.children.filter((m) => m.geometry.type === "SphereGeometry" && m.position.y > 0);
-  const glow = new T.PointLight(0xffb045, 21, 7, 1.65);
-  glow.position.set(2.64, 1.18, -0.53);
-  wall.add(glow);
   function item(key, x, y, z, scale, rotation) {
     const obj = model(key, art);
     wall.add(obj);
@@ -204,7 +201,8 @@ export function createRoom(canvas, art) {
     });
     return obj;
   }
-  item("books", 2.68, 0.266, 1.17, 0.55, [0, -0.17, 0]);
+  const books = item("books", 2.68, 0.266, 1.17, 0.55, [0, -0.17, 0]);
+  const lighting = roomLight(wall, lamp, books);
   item("cup", -2.95, 0.65, 1.25, 0.42, [0, 0.2, 0]);
   const leaves = mat(0x65813e);
   disk(wall, mat(0xb84c2c), -1.72, 1.53, -1.55, 0.225, 0.44);
@@ -231,25 +229,28 @@ export function createRoom(canvas, art) {
   const targets = [
     [2.85, 2.29, -0.2],
     [-0.47, 0.74, 0.57],
-    [2.56, 0.5, 1.27],
+    [2.36, 0.5, 1.27],
     [-3.06, 1.18, 1.28],
-    [3.57, 1.28, -0.105],
+    [3.75, 1.32, -0.005],
   ].map((v) => new T.Vector3(...v));
+  const morning = new T.Color(0x9bcae0),
+    dusk = new T.Color(0x28304a);
+  const daylight = new T.Color(0xffcf81),
+    moonlight = new T.Color(0xffefc3);
+  const sunlit = new T.Color(0xffecce),
+    skylight = new T.Color(0xbac6ed);
   function paint(angle, tilt, light, spin, running) {
     view.position.set(14 * Math.sin(angle), 7.2 + tilt, 14 * Math.cos(angle));
     view.lookAt(0, 1.64, 0);
     view.updateMatrixWorld();
-    sky.color.set(light ? 0x344675 : 0x9bcae0);
-    sun.material.color.set(light ? 0xfff2ba : 0xffd085);
-    windows.forEach((w) => (w.visible = light));
-    ambient.intensity = light ? 0.72 : 1.19;
-    main.intensity = light ? 1.03 : 2.35;
-    scene.environmentIntensity = light ? 0.23 : 0.42;
-    glow.intensity = light ? 19 : 0;
-    shades.forEach((m) => {
-      m.material.emissive.set(light ? 0xffa438 : 0x000000);
-      m.material.emissiveIntensity = light ? 1.38 : 0;
-    });
+    sky.color.lerpColors(morning, dusk, light);
+    sun.material.color.lerpColors(daylight, moonlight, light);
+    windows.forEach((w, i) => (w.visible = light > 0.35 + (i % 7) * 0.074));
+    ambient.intensity = 1.19 - 0.82 * light;
+    main.color.lerpColors(sunlit, skylight, light);
+    main.intensity = 2.35 - 1.84 * light;
+    scene.environmentIntensity = 0.42 - 0.31 * light;
+    lighting.set(light);
     record.rotation.y = spin;
     arm.rotation.y = running ? -0.27 : 0.31;
     indicator.color.set(running ? 0xff4c22 : 0x604030);
@@ -260,6 +261,7 @@ export function createRoom(canvas, art) {
     });
   }
   function dispose() {
+    lighting.dispose();
     scene.traverse((o) => {
       if (o.isMesh) {
         o.geometry.dispose();

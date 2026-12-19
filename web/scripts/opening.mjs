@@ -29,7 +29,7 @@ try {
     await p.locator(".opening canvas").waitFor({ state: "detached" });
     await p.getByLabel("暂停片头").click();
     const position = () =>
-      p.locator(".lens-center").evaluate((el) => el.parentElement.getAttribute("transform"));
+      mark.locator(".lens-center").evaluate((el) => el.parentElement.getAttribute("transform"));
     const freeze = await position();
     await p.waitForTimeout(180);
     assert.equal(await position(), freeze);
